@@ -128,3 +128,35 @@ failure. Point it elsewhere with `SMOKE_URL=... pnpm smoke`.
 ### Cloudflare API token permissions
 
 The deployment actor needs account-scoped permission to deploy the existing Worker. CI does not apply routes or custom-domain changes. Use the dashboard to manage the canonical and transition domains.
+
+## Updating zfb
+
+`package.json` pins `@takazudo/zfb` and `@takazudo/zfb-runtime` to an
+exact version (the two must match — `zfb-runtime` declares an exact peer
+dependency on `zfb`). This project tracks the stable **`latest` dist-tag**.
+To move this demo to a newer zfb:
+
+1. Pick the new version from the `latest` dist-tag:
+   `npm view @takazudo/zfb dist-tags.latest`.
+2. Update both versions in `package.json`, run `pnpm install`, and verify
+   with `pnpm typecheck` and `pnpm build`.
+3. Commit (including `pnpm-lock.yaml`) and push — CI rebuilds and
+   re-deploys.
+
+A **major** bump is a migration, not a version edit: read the upstream
+migration guide for that major first. The 2.x → 3 move, for example, removed
+the `framework` and `tailwind` config keys, replaced Preact with zudo-react,
+and required HTML attribute spellings. Before merging it, compare the built
+page in a browser against the previous version.
+
+Pinning exact versions keeps CI reproducible.
+
+Do **not** resolve from the `next` dist-tag. The zfb prerelease line ended at
+`1.1.0-next.1`, which is older than the current stable line, so `next` now
+points at a dead, superseded version — using it as an update target would
+downgrade this project.
+
+The `/l-handle-zfb-update` Claude Code skill
+(`.claude/skills/l-handle-zfb-update/SKILL.md`) automates this process,
+including a review of every intermediate upstream release note before
+the bump.
