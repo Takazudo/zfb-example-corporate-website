@@ -20,7 +20,7 @@
 
 const BASE_URL = process.argv[2]
   ?? process.env.SMOKE_URL
-  ?? "https://zfb-example-corporate-website.takazudomodular.com/";
+  ?? "https://zfb-example-corporate-website.zudolab.dev/";
 
 // Unique to this corporate demo's rendered output (dist/index.html <title> and
 // header). If the page ever gets rebranded, this string must be updated.
@@ -204,7 +204,7 @@ async function main() {
   }
   console.log(`OK  200 ${styleHref} (${css.length} bytes)`);
 
-  // Guards not_found_handling: "404-page" in wrangler.toml. If it were ever
+  // Guards notFoundHandling: "404-page" in cloudflare.config.ts. If it were ever
   // flipped to "single-page-application", every unknown path would return
   // index.html with HTTP 200 and this assertion would catch it.
   const missingUrl = new URL(`/smoke-check-${Date.now()}-should-not-exist`, BASE_URL).toString();
@@ -214,7 +214,7 @@ async function main() {
   if (missing.status !== 404) {
     fail(
       `expected HTTP 404 for the unknown path ${missingUrl}, got ${missing.status}. `
-      + 'Check not_found_handling in wrangler.toml — "single-page-application" would return 200 here.',
+      + 'Check notFoundHandling in cloudflare.config.ts — "single-page-application" would return 200 here.',
     );
   }
   console.log(`OK  404 for an unknown path`);

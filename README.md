@@ -4,7 +4,7 @@ A polished corporate marketing website built with [zfb](https://github.com/Takaz
 and authored entirely with **CSS Modules** — no Tailwind utilities anywhere
 in the source.
 
-**Live demo:** https://zfb-example-corporate-website.takazudomodular.com/
+**Live demo:** https://zfb-example-corporate-website.zudolab.dev/
 
 It is one of three standalone zfb demo repos produced by the zfb
 "Demo Separation" epic. This one showcases the CSS-Modules styling path:
@@ -88,23 +88,18 @@ HTML together with the matching scoped rules in the served/hashed CSS.
 
 `.github/workflows/deploy.yml` deploys `dist/` to **Cloudflare Workers static
 assets** — the Worker `zfb-example-corporate-website`, served at
-https://zfb-example-corporate-website.takazudomodular.com/. CI installs zfb
-from npm (`pnpm install`), runs `pnpm build`, and deploys with `wrangler`. It
+https://zfb-example-corporate-website.zudolab.dev/. CI installs zfb
+from npm (`pnpm install`), runs `pnpm build`, and deploys with `cf deploy ./dist`. It
 needs the repo secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
 
-Because this site is pure SSG — no `@takazudo/zfb-adapter-cloudflare`, no
-server bundle — `wrangler.toml` declares an **assets-only** Worker: it has an
-`[assets]` table but deliberately no `main`. Cloudflare serves `dist/` straight
-from the edge and no Worker code runs. The custom domain is attached by the
-`[[routes]]` entry with `custom_domain = true`, which makes Cloudflare manage
-the DNS record and TLS certificate for that hostname.
+This is an **assets-only** Worker: `cloudflare.config.ts` defines asset serving without an entrypoint. Cloudflare serves `dist/` directly at the edge. Custom domains and their certificates are managed in the dashboard, not by the deploy job.
 
 The workflow has three jobs:
 
 - **build** — typecheck and build. Runs on every push and PR, needs no
   credentials, so a fresh clone or fork is green immediately.
-- **deploy** — push to `main` only: `wrangler deploy`, then `pnpm smoke`.
-- **preview** — pull requests only: `wrangler versions upload --preview-alias
+- **deploy** — push to `main` only: `cf deploy ./dist`, then `pnpm smoke`.
+- **preview** — pull requests only: `cf workers versions create ./dist --preview-alias
   pr-<N>` publishes the PR's build as a non-production version at
   `https://pr-<N>-zfb-example-corporate-website.<subdomain>.workers.dev/`,
   posted as a PR comment. Production keeps serving `main` throughout.
@@ -132,23 +127,7 @@ failure. Point it elsewhere with `SMOKE_URL=... pnpm smoke`.
 
 ### Cloudflare API token permissions
 
-The `CLOUDFLARE_API_TOKEN` repo secret is a custom token (Cloudflare dashboard
-→ My Profile → API Tokens → Create Custom Token) with these permissions:
-
-| Type | Permission | Access |
-| --- | --- | --- |
-| Account | **Workers Scripts** | Edit |
-| Account | **Account Settings** | Read |
-| Zone | **Workers Routes** | Edit |
-
-Set **Account Resources → Include → (your account)** and **Zone Resources →
-Include → `takazudomodular.com`**.
-
-The Zone permission is what attaches the custom domain. Without it the script
-upload succeeds and the deploy then fails on the route step — the site stays
-reachable on `*.workers.dev` but the custom domain is never created. A single
-token can be shared across all `zfb-example-*` repos if it carries the union of
-every repo's permissions.
+The deployment actor needs account-scoped permission to deploy the existing Worker. CI does not apply routes or custom-domain changes. Use the dashboard to manage the canonical and transition domains.
 
 ## Updating zfb
 
