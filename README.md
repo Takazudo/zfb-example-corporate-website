@@ -92,12 +92,7 @@ https://zfb-example-corporate-website.zudolab.dev/. CI installs zfb
 from npm (`pnpm install`), runs `pnpm build`, and deploys with `cf deploy ./dist`. It
 needs the repo secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
 
-Because this site is pure SSG — no `@takazudo/zfb-adapter-cloudflare`, no
-server bundle — `cloudflare.config.ts` declares an **assets-only** Worker: it has an
-`[assets]` table but deliberately no `main`. Cloudflare serves `dist/` straight
-from the edge and no Worker code runs. The custom domain is attached by the
-`[[routes]]` entry with `custom_domain = true`, which makes Cloudflare manage
-the DNS record and TLS certificate for that hostname.
+This is an **assets-only** Worker: `cloudflare.config.ts` defines asset serving without an entrypoint. Cloudflare serves `dist/` directly at the edge. Custom domains and their certificates are managed in the dashboard, not by the deploy job.
 
 The workflow has three jobs:
 
@@ -132,52 +127,4 @@ failure. Point it elsewhere with `SMOKE_URL=... pnpm smoke`.
 
 ### Cloudflare API token permissions
 
-The `CLOUDFLARE_API_TOKEN` repo secret is a custom token (Cloudflare dashboard
-→ My Profile → API Tokens → Create Custom Token) with these permissions:
-
-| Type | Permission | Access |
-| --- | --- | --- |
-| Account | **Workers Scripts** | Edit |
-| Account | **Account Settings** | Read |
-| Zone | **Workers Routes** | Edit |
-
-Set **Account Resources → Include → (your account)** and **Zone Resources →
-Include → `zudolab.dev`**.
-
-The Zone permission is what attaches the custom domain. Without it the script
-upload succeeds and the deploy then fails on the route step — the site stays
-reachable on `*.workers.dev` but the custom domain is never created. A single
-token can be shared across all `zfb-example-*` repos if it carries the union of
-every repo's permissions.
-
-## Updating zfb
-
-`package.json` pins `@takazudo/zfb` and `@takazudo/zfb-runtime` to an
-exact version (the two must match — `zfb-runtime` declares an exact peer
-dependency on `zfb`). This project tracks the stable **`latest` dist-tag**.
-To move this demo to a newer zfb:
-
-1. Pick the new version from the `latest` dist-tag:
-   `npm view @takazudo/zfb dist-tags.latest`.
-2. Update both versions in `package.json`, run `pnpm install`, and verify
-   with `pnpm typecheck` and `pnpm build`.
-3. Commit (including `pnpm-lock.yaml`) and push — CI rebuilds and
-   re-deploys.
-
-A **major** bump is a migration, not a version edit: read the upstream
-migration guide for that major first. The 2.x → 3 move, for example, removed
-the `framework` and `tailwind` config keys, replaced Preact with zudo-react,
-and required HTML attribute spellings. Before merging it, compare the built
-page in a browser against the previous version.
-
-Pinning exact versions keeps CI reproducible.
-
-Do **not** resolve from the `next` dist-tag. The zfb prerelease line ended at
-`1.1.0-next.1`, which is older than the current stable line, so `next` now
-points at a dead, superseded version — using it as an update target would
-downgrade this project.
-
-The `/l-handle-zfb-update` Claude Code skill
-(`.claude/skills/l-handle-zfb-update/SKILL.md`) automates this process,
-including a review of every intermediate upstream release note before
-the bump.
+The deployment actor needs account-scoped permission to deploy the existing Worker. CI does not apply routes or custom-domain changes. Use the dashboard to manage the canonical and transition domains.
