@@ -1,25 +1,4 @@
-# Cloudflare Workers (static assets) deploy for this zfb example.
-#
-#   build   — always runs (push + PR): install, typecheck (`zfb check`), build
-#             (`zfb build`). This is the credential-free gate, so a fresh clone
-#             or fork is green immediately.
-#   deploy  — push to `main` only: `wrangler deploy`, then the post-deploy smoke
-#             test against the custom domain. SELF-SKIPS when
-#               * secrets.CLOUDFLARE_API_TOKEN is unset, or
-#               * wrangler.toml still holds a REPLACE_WITH_* placeholder.
-#             So the repo never shows a red deploy before Cloudflare is wired up.
-#   preview — pull requests only: uploads a non-production version and posts its
-#             preview URL as a PR comment. Self-skips the same way (fork PRs get
-#             no secrets, so they skip rather than fail).
-#
-# Enable deploys by adding, in repo Settings -> Secrets and variables -> Actions:
-#   CLOUDFLARE_API_TOKEN   token with Account · Workers Scripts: Edit
-#                          (+ Account Settings: Read) AND
-#                          Zone · Workers Routes: Edit — the Zone permission is
-#                          what attaches the custom domain in wrangler.toml.
-#                          Without it the upload succeeds and the route step
-#                          fails. See docs/cloudflare-setup.md.
-#   CLOUDFLARE_ACCOUNT_ID  target Cloudflare account id
+# Assets-only Worker. Build with ZFB, then deploy tested dist files via cf.
 name: Deploy
 
 on:
@@ -60,6 +39,8 @@ jobs:
         run: pnpm build
       - name: Verify static output
         run: pnpm verify:dist
+      - name: Validate assets-only deploy without credentials
+        run: pnpm exec cf deploy ./dist --dry-run
 
   deploy:
     name: Deploy to Cloudflare Workers
@@ -89,9 +70,6 @@ jobs:
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "::notice::CLOUDFLARE_API_TOKEN is not set — skipping deploy. Add it and CLOUDFLARE_ACCOUNT_ID in repo Settings to enable deploys."
             echo "ready=false" >> "$GITHUB_OUTPUT"
-          elif grep -q "REPLACE_WITH" wrangler.toml; then
-            echo "::notice::wrangler.toml still has a REPLACE_WITH_* placeholder — provision the resource, commit the real id, then deploy will run."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
@@ -100,7 +78,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm exec wrangler deploy
+        run: pnpm exec cf deploy ./dist
       # Only a request to the real hostname can prove the custom domain is
       # attached — no build-time or unit test can see that.
       #
@@ -149,18 +127,6 @@ jobs:
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
-      # `versions upload` publishes a version WITHOUT promoting it to production,
-      # so the custom domain keeps serving main. --preview-alias gives the version
-      # a stable per-PR hostname; it only routes because wrangler.toml sets both
-      # workers_dev and preview_urls to true.
-      #
-      # Bootstrap order: `versions upload` creates the Worker if it does not exist,
-      # but a Worker that has never had a production deploy has its workers.dev
-      # subdomain disabled, and Cloudflare only emits preview URLs when it is
-      # enabled. So on the very first PR the upload succeeds with no preview URL;
-      # the first `wrangler deploy` on main applies workers_dev / preview_urls from
-      # wrangler.toml and previews work from then on. Missing URL is a notice, not
-      # a failure — the upload is the work that matters.
       - name: Upload preview version
         id: preview
         if: steps.preflight.outputs.ready == 'true'
@@ -168,32 +134,16 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          # Makes wrangler additionally emit machine-readable NDJSON, so the URL
-          # can be read from a stable field instead of scraped from log prose.
-          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.json
         run: |
-          set -o pipefail
-          pnpm exec wrangler versions upload \
-            --preview-alias "pr-${PR_NUMBER}" 2>&1 | tee upload.log
-          # The account subdomain is not knowable from the repo, so the URL has to
-          # come from wrangler. Prefer its structured output — the human-readable
-          # "Version Preview Alias URL:" line is free to change wording between
-          # releases, and a silent miss here means no PR comment.
-          # Both extractions must tolerate "no match": the step runs under `bash -e`
-          # with pipefail, where a grep that finds nothing exits 1 and would fail
-          # the job even though the upload above succeeded.
-          PREVIEW_URL=""
-          if [ -f "$WRANGLER_OUTPUT_FILE_PATH" ]; then
-            PREVIEW_URL=$(jq -r 'select(.type == "version-upload") | .preview_alias_url // empty' \
-              "$WRANGLER_OUTPUT_FILE_PATH" | tail -1) || PREVIEW_URL=""
-          fi
+          pnpm exec cf workers versions create ./dist \
+            --preview-alias "pr-${PR_NUMBER}" \
+            --message "Preview for PR #${PR_NUMBER}" 2>&1 | tee upload.log
+          PREVIEW_URL=$(grep -oE "https://pr-${PR_NUMBER}-[a-z0-9.-]+\.workers\.dev" upload.log | head -1 || true)
           if [ -z "$PREVIEW_URL" ]; then
-            PREVIEW_URL=$(grep -oE 'https://pr-[0-9]+-[a-z0-9.-]+\.workers\.dev' upload.log | head -1 || true)
-          fi
-          if [ -z "$PREVIEW_URL" ]; then
-            echo "::notice::Version uploaded, but no preview URL is available yet. A Worker that has never had a production deploy has its workers.dev subdomain disabled, so Cloudflare emits no preview URL; the first deploy on main enables it."
+            echo "::notice::Version uploaded without a workers.dev preview alias URL."
           fi
           echo "preview_url=${PREVIEW_URL}" >> "$GITHUB_OUTPUT"
+
       - name: Comment preview URL on PR
         if: steps.preview.outputs.preview_url != ''
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
