@@ -71,8 +71,9 @@ no cargo toolchain or sibling checkout required. The JSX runtime is part of
 
 ## Local development
 
-zfb 5 and later require **Node.js 24** or newer (`engines.node` in
-`package.json`).
+This repository pins **Node.js 26.15.0** (`.nvmrc`, `engines.node`) and
+**pnpm 12.29.0** (`packageManager`). zfb 5 and later require Node.js 24 or
+newer.
 
 ```sh
 pnpm install

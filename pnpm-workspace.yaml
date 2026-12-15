@@ -1,0 +1,8 @@
+minimumReleaseAgeExclude:
+  - '@takazudo/*'
+
+# pnpm 12 requires an explicit decision for every dependency build script.
+# workerd's script was already skipped under pnpm 10, and the assets-only
+# dry-run does not need it.
+allowBuilds:
+  workerd: false
