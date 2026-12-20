@@ -5,3 +5,7 @@ declare module "*.module.css" {
   const classes: Readonly<Record<string, string>>;
   export default classes;
 }
+
+// TypeScript 7 requires a declaration for side-effect CSS imports such as
+// `import "../styles/global.css"` in layouts/default.tsx.
+declare module "*.css";

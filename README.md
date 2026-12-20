@@ -13,16 +13,16 @@ stylesheet for design tokens and a light reset.
 
 ## What it demonstrates
 
-- A statically rendered site using zfb's own **zudo-react** JSX runtime
-  (zfb 3): hero, services, about, and contact sections plus header/footer
-  chrome. There are no islands, so no client JavaScript ships.
+- A statically rendered site using zfb's own **zudo-react** JSX runtime:
+  hero, services, about, and contact sections plus header/footer chrome.
+  There are no islands, so no client JavaScript ships.
 - Component-scoped styling via `*.module.css` — class names are rewritten to
   scoped, file-stable identifiers at build time, so two components can both
   declare a `.card` class without colliding.
-- `zfb.config.ts` with `wind: false` — the built-in zudo-wind utility engine
-  is off, so the compiled stylesheet contains only this demo's authored CSS
-  (global tokens + reset + scoped module rules), no generated utilities and
-  no extra reset layer.
+- `zfb.config.ts` with `wind: false` — zfb 10 still ships **zudo-wind**, and
+  this demo keeps the utility engine off so the compiled stylesheet contains
+  only this demo's authored CSS (global tokens + reset + scoped module
+  rules), no generated utilities and no extra reset layer.
 
 ## CSS Modules usage
 
@@ -71,11 +71,12 @@ no cargo toolchain or sibling checkout required. The JSX runtime is part of
 
 ## Local development
 
-This repository pins **Node.js 26.15.0** (`.nvmrc`, `engines.node`) and
-**pnpm 12.29.0** (`packageManager`). zfb 5 and later require Node.js 24 or
-newer.
+This repository pins **Node.js 26.13.1** (`mise.toml`, `engines.node`) and
+**pnpm 12.26.0** (`mise.toml`, `packageManager`). zfb 5 and later require
+Node.js 24 or newer. Install the pinned tools with [mise](https://mise.jdx.dev/):
 
 ```sh
+mise install
 pnpm install
 pnpm build      # zfb build  -> dist/
 pnpm preview    # zfb preview -> serves dist/
@@ -147,8 +148,10 @@ To move this demo to a newer zfb:
 A **major** bump is a migration, not a version edit: read the upstream
 migration guide for that major first. The 2.x → 3 move, for example, removed
 the `framework` and `tailwind` config keys, replaced Preact with zudo-react,
-and required HTML attribute spellings. Before merging it, compare the built
-page in a browser against the previous version.
+and required HTML attribute spellings. zfb 10 writes static output under
+decoded UTF-8 paths (`pages/café.tsx` → `dist/café/index.html`); this demo
+has only ASCII routes, so the rebuild is enough. Before merging a major
+bump, compare the built page in a browser against the previous version.
 
 Pinning exact versions keeps CI reproducible.
 
