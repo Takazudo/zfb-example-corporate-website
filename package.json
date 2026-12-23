@@ -17,8 +17,8 @@
     "verify:dist": "node scripts/verify-dist.mjs"
   },
   "dependencies": {
-    "@takazudo/zfb": "10.0.1",
-    "@takazudo/zfb-runtime": "10.0.1"
+    "@takazudo/zfb": "10.1.0",
+    "@takazudo/zfb-runtime": "10.1.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
