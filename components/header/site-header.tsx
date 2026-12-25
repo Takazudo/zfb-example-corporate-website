@@ -1,16 +1,16 @@
 import styles from "./site-header.module.css";
 
 const NAV_LINKS = [
-  { href: "#services", label: "Services" },
-  { href: "#about", label: "About" },
-  { href: "#contact", label: "Contact" },
+  { href: "/#services", label: "Services" },
+  { href: "/#about", label: "About" },
+  { href: "/#contact", label: "Contact" },
 ];
 
 export default function SiteHeader() {
   return (
     <header class={styles.header}>
       <div class={styles.inner}>
-        <a class={styles.brand} href="#main" aria-label="Northwind Studio home">
+        <a class={styles.brand} href="/" aria-label="Northwind Studio home">
           <span class={styles.mark} aria-hidden="true">
             N
           </span>
@@ -29,7 +29,7 @@ export default function SiteHeader() {
           </ul>
         </nav>
 
-        <a class={styles.cta} href="#contact">
+        <a class={styles.cta} href="/#contact">
           Start a project
         </a>
       </div>

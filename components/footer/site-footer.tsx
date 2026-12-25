@@ -4,17 +4,17 @@ const COLUMNS = [
   {
     title: "Studio",
     links: [
-      { label: "Services", href: "#services" },
-      { label: "About", href: "#about" },
-      { label: "Contact", href: "#contact" },
+      { label: "Services", href: "/#services" },
+      { label: "About", href: "/#about" },
+      { label: "Contact", href: "/#contact" },
     ],
   },
   {
     title: "Work",
     links: [
-      { label: "Case studies", href: "#services" },
-      { label: "Industries", href: "#services" },
-      { label: "Process", href: "#about" },
+      { label: "Case studies", href: "/#services" },
+      { label: "Industries", href: "/#services" },
+      { label: "Process", href: "/#about" },
     ],
   },
 ];
@@ -26,7 +26,7 @@ export default function SiteFooter() {
     <footer class={styles.footer}>
       <div class={styles.inner}>
         <div class={styles.brandColumn}>
-          <a class={styles.brand} href="#main">
+          <a class={styles.brand} href="/">
             <span class={styles.mark} aria-hidden="true">
               N
             </span>
