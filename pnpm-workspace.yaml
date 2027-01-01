@@ -6,3 +6,6 @@ minimumReleaseAgeExclude:
 # dry-run does not need it.
 allowBuilds:
   workerd: false
+
+trustPolicyExclude:
+  - '@takazudo/*'
